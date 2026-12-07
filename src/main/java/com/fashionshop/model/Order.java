@@ -52,19 +52,19 @@ public class Order {
 
     public String getPaymentMethodText() {
         if ("BANK_TRANSFER".equalsIgnoreCase(paymentMethod)) {
-            return "Chuyển khoản ngân hàng / QR";
+            return "Chuyển khoản ngân hàng / Quét mã QR";
         }
         return "Thanh toán khi nhận hàng (COD)";
     }
 
     public String getPaymentStatusText() {
-        if (paymentStatus == null) return "Chưa thanh toán";
-        return switch (paymentStatus) {
-            case "PAID" -> "Đã thanh toán";
-            case "PENDING_PAYMENT" -> "Chờ xác nhận thanh toán";
-            case "FAILED" -> "Thanh toán thất bại";
-            default -> "Chưa thanh toán";
-        };
+        if ("PAID".equalsIgnoreCase(paymentStatus)) {
+            return "Đã thanh toán";
+        }
+        if ("FAILED".equalsIgnoreCase(paymentStatus)) {
+            return "Thanh toán thất bại";
+        }
+        return "Chờ xác nhận thanh toán";
     }
 
     public String getStatus() { return status; }
@@ -100,14 +100,14 @@ public class Order {
     public void setDetails(List<OrderDetail> details) { this.details = details; }
 
     public String getStatusText() {
-        if (status == null) return "Chờ xử lý";
-        switch (status) {
-            case "PENDING": return "Chờ xử lý";
-            case "CONFIRMED": return "Đã xác nhận";
-            case "SHIPPING": return "Đang giao hàng";
-            case "COMPLETED": return "Đã hoàn thành";
-            case "CANCELLED": return "Đã hủy";
-            default: return status;
-        }
+        if (status == null) return "Chờ xác nhận";
+        return switch (status) {
+            case "PENDING" -> "Chờ xác nhận";
+            case "CONFIRMED" -> "Đã xác nhận";
+            case "SHIPPING" -> "Giao hàng";
+            case "COMPLETED" -> "Đã giao hàng";
+            case "CANCELLED" -> "Đã hủy";
+            default -> status;
+        };
     }
 }

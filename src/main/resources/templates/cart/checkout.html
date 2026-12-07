@@ -4,17 +4,16 @@
 </head>
 <body>
 
-<!-- Navbar Fragment -->
 <div th:replace="~{fragments/navbar :: navbar(activeTab='cart')}"></div>
 
 <main class="container my-5">
     <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
         <div>
             <h2 class="fw-bold mb-1">Xác nhận đặt hàng & Thanh toán</h2>
-            <p class="text-muted mb-0">Vui lòng kiểm tra kỹ thông tin người nhận và đơn hàng trước khi đặt</p>
+            <p class="text-muted mb-0">Quét mã QR hoặc chọn hình thức thanh toán và kiểm tra thông tin nhận hàng</p>
         </div>
-        <span class="badge bg-white text-dark border px-3 py-2 rounded-pill shadow-sm">
-            <i class="bi bi-shield-check text-success me-1"></i> COD & Chuyển khoản ngân hàng
+        <span class="badge bg-warning-subtle text-dark border px-3 py-2 rounded-pill shadow-sm">
+            <i class="bi bi-clock-history text-warning me-1"></i> Trạng thái: Chờ xác nhận
         </span>
     </div>
 
@@ -59,27 +58,20 @@
                             <h6 class="fw-bold mb-2"><i class="bi bi-credit-card-2-front me-2 text-primary"></i>Phương thức thanh toán</h6>
 
                             <div class="form-check mb-2">
-                                <input class="form-check-input" type="radio" name="paymentMethod" id="cod" value="COD" checked onchange="togglePaymentBox()">
-                                <label class="form-check-label fw-semibold" for="cod">
-                                    Thanh toán khi nhận hàng (COD)
-                                    <span class="badge bg-success-subtle text-success ms-2">Mặc định</span>
+                                <input class="form-check-input" type="radio" name="paymentMethod" id="bankTransfer" value="BANK_TRANSFER" checked>
+                                <label class="form-check-label fw-semibold" for="bankTransfer">
+                                    Chuyển khoản ngân hàng / Quét mã QR
+                                    <span class="badge bg-primary-subtle text-primary ms-2">Khuyên dùng</span>
                                 </label>
-                                <small class="text-muted d-block mt-1">Bạn chỉ thanh toán tiền mặt cho nhân viên giao hàng sau khi nhận và kiểm tra kiện hàng.</small>
+                                <small class="text-muted d-block mt-1">Quét mã QR ở cột bên phải, sau đó nhấn xác nhận thanh toán trên trang đơn hàng.</small>
                             </div>
 
                             <div class="form-check">
-                                <input class="form-check-input" type="radio" name="paymentMethod" id="bankTransfer" value="BANK_TRANSFER" onchange="togglePaymentBox()">
-                                <label class="form-check-label fw-semibold" for="bankTransfer">
-                                    Chuyển khoản ngân hàng / QR
+                                <input class="form-check-input" type="radio" name="paymentMethod" id="cod" value="COD">
+                                <label class="form-check-label fw-semibold" for="cod">
+                                    Thanh toán khi nhận hàng (COD)
                                 </label>
-                                <small class="text-muted d-block mt-1">Chuyển khoản theo thông tin tài khoản hiển thị sau khi tạo đơn, kèm mã tham chiếu tự động.</small>
-                            </div>
-
-                            <div id="bankTransferInfo" class="mt-3 p-3 bg-white rounded-3 border d-none small">
-                                <div class="fw-bold text-primary mb-1"><i class="bi bi-bank me-1"></i>Thông tin chuyển khoản</div>
-                                <div>Ngân hàng: <strong>MB Bank</strong> – STK: <strong>0123456789</strong></div>
-                                <div>Chủ tài khoản: <strong>FASHION SHOP</strong></div>
-                                <div class="text-muted mt-1">Sau khi đặt hàng, bạn sẽ nhận mã tham chiếu trên trang chi tiết đơn hàng để đối soát.</div>
+                                <small class="text-muted d-block mt-1">Thanh toán tiền mặt cho nhân viên giao hàng khi nhận kiện hàng.</small>
                             </div>
                         </div>
 
@@ -91,15 +83,33 @@
             </div>
         </div>
 
-        <!-- Cột phải: Danh sách sản phẩm thanh toán -->
+        <!-- Cột phải: Mã QR luôn hiển thị + Kiện hàng -->
         <div class="col-lg-5">
-            <div class="card border-0 shadow-sm p-4 sticky-top rounded-4" style="top: 90px;">
+            <div class="card border-0 shadow-sm p-4 rounded-4 mb-4 text-center">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h6 class="fw-bold mb-0"><i class="bi bi-qr-code-scan me-2 text-primary"></i>Mã QR thanh toán</h6>
+                    <span class="badge bg-warning text-dark">Chờ xác nhận</span>
+                </div>
+                <div class="my-2 p-2 bg-light rounded-3 border d-inline-block">
+                    <img th:src="'https://api.qrserver.com/v1/create-qr-code/?size=190x190&data=MB_0123456789_' + ${total}"
+                         alt="Mã QR thanh toán"
+                         style="width: 185px; height: 185px; object-fit: contain;">
+                </div>
+                <div class="small text-start bg-light p-3 rounded-3 border mt-2">
+                    <div>Ngân hàng: <strong>MB Bank</strong> – STK: <strong>0123456789</strong></div>
+                    <div>Chủ tài khoản: <strong>FASHION SHOP</strong></div>
+                    <div>Số tiền: <strong class="text-danger" th:text="${#numbers.formatDecimal(total, 0, 'COMMA', 0, 'POINT')} + ' ₫'">0 ₫</strong></div>
+                    <div>Nội dung CK: <strong class="text-primary" th:text="'DH ' + ${currentUser != null ? currentUser.username : 'KHACH'}">DH KHACH</strong></div>
+                </div>
+            </div>
+
+            <div class="card border-0 shadow-sm p-4 rounded-4">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <h5 class="fw-bold mb-0"><i class="bi bi-bag-check me-2 text-primary"></i>Kiện hàng</h5>
                     <span class="badge bg-light text-muted border rounded-pill" th:text="${#lists.size(cartItems)} + ' sản phẩm'">0 sản phẩm</span>
                 </div>
 
-                <div class="list-group list-group-flush mb-3" style="max-height: 280px; overflow-y: auto;">
+                <div class="list-group list-group-flush mb-3" style="max-height: 240px; overflow-y: auto;">
                     <div th:each="item : ${cartItems}" class="list-group-item px-0 py-2 border-bottom-0 d-flex align-items-center gap-3">
                         <img th:src="${item.product != null ? item.product.image : ''}"
                              style="width: 52px; height: 52px; object-fit: cover; border-radius: 8px; border: 1px solid #e2e8f0;" alt="">
@@ -117,17 +127,6 @@
 
                 <hr class="my-2">
 
-                <div class="d-flex justify-content-between py-2 text-muted">
-                    <span>Tạm tính hàng</span>
-                    <span class="fw-semibold text-dark" th:text="${#numbers.formatDecimal(total, 0, 'COMMA', 0, 'POINT')} + ' ₫'">0 ₫</span>
-                </div>
-                <div class="d-flex justify-content-between py-2 text-muted">
-                    <span>Phí giao hàng</span>
-                    <span class="text-success fw-semibold">0 ₫ (Freeship)</span>
-                </div>
-
-                <hr class="my-2">
-
                 <div class="d-flex justify-content-between align-items-center py-2 mb-3">
                     <span class="fw-bold fs-6">Tổng cần trả</span>
                     <span class="fs-4 fw-bold text-danger" th:text="${#numbers.formatDecimal(total, 0, 'COMMA', 0, 'POINT')} + ' ₫'">0 ₫</span>
@@ -141,16 +140,7 @@
     </div>
 </main>
 
-<!-- Footer Fragment -->
 <div th:replace="~{fragments/footer :: footer}"></div>
-
-<script>
-    function togglePaymentBox() {
-        const isBank = document.getElementById('bankTransfer').checked;
-        document.getElementById('bankTransferInfo').classList.toggle('d-none', !isBank);
-    }
-    document.addEventListener('DOMContentLoaded', togglePaymentBox);
-</script>
 
 </body>
 </html>
