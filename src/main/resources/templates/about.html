@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(title='Giới thiệu - Fashion Shop')}">
+</head>
+<body>
+
+<!-- Navbar Fragment -->
+<div th:replace="~{fragments/navbar :: navbar(activeTab='about')}"></div>
+
+<main class="container my-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm p-4 rounded-4 bg-white">
+                <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-3 py-2 rounded-pill mb-3 w-auto align-self-start">
+                    <i class="bi bi-info-circle me-1"></i> Báo cáo tiến độ TX1
+                </span>
+                <h2 class="fw-bold mb-3">Về dự án Fashion Shop</h2>
+                <p class="text-muted leading-relaxed">
+                    <strong>Đề tài:</strong> Xây dựng website thương mại điện tử tích hợp trợ lý AI theo kiến trúc phân tầng sử dụng Spring Boot, MySQL và Qdrant cho cửa hàng thời trang.
+                </p>
+                <div class="p-3 bg-light rounded-3 mb-4">
+                    <h5 class="fw-bold mb-2">Thực hiện: Nhóm 8</h5>
+                    <ul class="mb-0 text-muted">
+                        <li><strong>Kiến trúc:</strong> Layered Architecture (Controller → Service → DAO (Pure JDBC) → MySQL Database).</li>
+                        <li><strong>Backend:</strong> Java 17, Spring Boot 3.2.5.</li>
+                        <li><strong>Frontend:</strong> Thymeleaf, Bootstrap 5.3.3, Modular Fragments, Static CSS & JS.</li>
+                        <li><strong>Database:</strong> MySQL 8.x / MariaDB.</li>
+                    </ul>
+                </div>
+                <a href="/" class="btn btn-accent rounded-pill px-4 align-self-start">
+                    <i class="bi bi-house me-1"></i> Trở về trang chủ
+                </a>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- Footer Fragment -->
+<div th:replace="~{fragments/footer :: footer}"></div>
+
+</body>
+</html>

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head th:replace="~{fragments/admin-common :: head(title='Quản lý tài khoản')}"></head>
+<body class="admin-body"><div class="container-fluid"><div class="row">
+    <div th:replace="~{fragments/admin-sidebar :: sidebar(activeTab='users')}"></div>
+    <main class="col-md-10 p-4">
+        <h3 class="fw-bold mb-1">Quản lý tài khoản</h3><p class="text-muted">Tìm kiếm, xem thông tin, phân quyền và khóa/mở khóa tài khoản tại một nơi. Không xóa tài khoản hay dữ liệu liên quan.</p>
+        <div class="alert alert-info">Cấp/thu hồi quyền người bán hoặc khóa/mở khóa đều cần lý do, được ghi nhật ký và buộc tài khoản đăng nhập lại. Đổi quyền không tự mở khóa; tài khoản Admin được bảo vệ.</div>
+        <div th:replace="~{fragments/admin-common :: alerts}"></div>
+        <form method="get" action="/admin/users" class="row g-2 mb-3">
+            <div class="col-md-4"><input name="keyword" th:value="${keyword}" class="form-control" placeholder="Tên đăng nhập, họ tên hoặc email" aria-label="Tìm tài khoản"></div>
+            <div class="col-md-3"><select name="role" class="form-select" aria-label="Lọc vai trò"><option value="">Tất cả vai trò</option><option value="USER" th:selected="${selectedRole == 'USER'}">Khách hàng</option><option value="SELLER" th:selected="${selectedRole == 'SELLER'}">Người bán</option><option value="ADMIN" th:selected="${selectedRole == 'ADMIN'}">Quản trị viên</option></select></div>
+            <div class="col-md-3"><select name="status" class="form-select" aria-label="Lọc trạng thái"><option value="">Tất cả trạng thái</option><option value="ACTIVE" th:selected="${selectedStatus == 'ACTIVE'}">Đang hoạt động</option><option value="LOCKED" th:selected="${selectedStatus == 'LOCKED'}">Bị khóa</option></select></div>
+            <div class="col-md-2 d-flex gap-2"><button class="btn btn-primary">Lọc</button><a href="/admin/users" class="btn btn-outline-secondary">Đặt lại</a></div>
+        </form>
+        <p class="text-muted small" th:text="'Tìm thấy ' + ${totalUsers} + ' tài khoản'"></p>
+        <div class="card border-0 table-responsive"><table class="table align-middle mb-0">
+            <thead class="table-light"><tr><th>ID</th><th>Tài khoản</th><th>Họ tên / Email</th><th>Vai trò / Phân quyền</th><th>Trạng thái</th><th>Khóa / Mở khóa</th></tr></thead>
+            <tbody>
+            <tr th:if="${#lists.isEmpty(users)}"><td colspan="6" class="text-center text-muted p-4">Không tìm thấy tài khoản phù hợp.</td></tr>
+            <tr th:each="u : ${users}">
+                <td th:text="${u.id}"></td><td><a th:href="@{/admin/users/{id}(id=${u.id})}" th:text="${u.username}" class="fw-semibold"></a></td>
+                <td><div th:text="${u.fullName}"></div><small class="text-muted" th:text="${u.email}"></small></td>
+                <td>
+                    <div class="fw-semibold" th:text="${u.roleText}"></div>
+                    <form th:if="${u.role == 'USER' or u.role == 'SELLER'}" method="post" action="/admin/users/role" class="d-flex flex-wrap gap-2 mt-2"
+                          onsubmit="return confirm('Đổi quyền và thu hồi phiên truy cập của tài khoản này?')">
+                        <input type="hidden" name="_csrf" th:value="${session.managementCsrf}"><input type="hidden" name="userId" th:value="${u.id}"><input type="hidden" name="role" th:value="${u.role == 'USER' ? 'SELLER' : 'USER'}">
+                        <input name="reason" class="form-control form-control-sm" placeholder="Lý do cấp/thu hồi quyền" aria-label="Lý do thay đổi quyền" required minlength="3" maxlength="500" style="max-width: 230px;">
+                        <button class="btn btn-sm btn-outline-primary text-nowrap" th:text="${u.role == 'USER' ? 'Cấp quyền người bán' : 'Thu hồi quyền người bán'}"></button>
+                    </form>
+                </td>
+                <td><span class="badge" th:classappend="${u.locked ? 'bg-danger' : 'bg-success'}" th:text="${u.locked ? 'Bị khóa' : 'Đang hoạt động'}"></span></td>
+                <td>
+                    <span th:if="${u.role == 'ADMIN'}" class="text-muted small"><i class="bi bi-shield-lock me-1"></i>Tài khoản được bảo vệ</span>
+                    <form th:unless="${u.role == 'ADMIN'}" method="post" action="/admin/users/status" class="d-flex flex-wrap gap-2"
+                          onsubmit="return confirm('Thay đổi trạng thái sẽ thu hồi các phiên truy cập. Tiếp tục?')">
+                        <input type="hidden" name="_csrf" th:value="${session.managementCsrf}"><input type="hidden" name="userId" th:value="${u.id}"><input type="hidden" name="locked" th:value="${!u.locked}">
+                        <input name="reason" class="form-control form-control-sm" placeholder="Lý do (bắt buộc)" aria-label="Lý do khóa hoặc mở khóa" required minlength="3" maxlength="500" style="max-width: 230px;">
+                        <button class="btn btn-sm text-nowrap" th:classappend="${u.locked ? 'btn-outline-success' : 'btn-outline-danger'}" th:text="${u.locked ? 'Mở khóa' : 'Khóa'}"></button>
+                    </form>
+                </td>
+            </tr></tbody>
+        </table></div>
+        <div th:replace="~{fragments/admin-common :: pagination(baseUrl='/admin/users')}"></div>
+    </main>
+</div></div><script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script></body>
+</html>

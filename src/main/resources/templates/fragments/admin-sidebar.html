@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="sidebar(activeTab)" class="col-md-2 sidebar p-0">
+    <div class="p-4">
+        <h5 class="fw-bold mb-1"><i class="bi bi-bag-heart-fill text-danger me-2"></i>Admin</h5>
+        <small class="text-white-50" th:text="${currentUser != null ? currentUser.fullName : 'Quản trị viên'}">Quản trị viên</small>
+    </div>
+    <a href="/admin/dashboard" th:classappend="${activeTab == 'dashboard'} ? 'active' : ''">
+        <i class="bi bi-speedometer2"></i>Tổng quan hệ thống
+    </a>
+    <a href="/admin/users" th:classappend="${activeTab == 'users'} ? 'active' : ''">
+        <i class="bi bi-people"></i>Quản lý tài khoản
+    </a>
+    <a href="/admin/activities" th:classappend="${activeTab == 'activities'} ? 'active' : ''"><i class="bi bi-journal-text"></i>Nhật ký hoạt động</a>
+    <a href="/"><i class="bi bi-house"></i>Xem cửa hàng</a>
+    <a href="/logout">
+        <i class="bi bi-box-arrow-right"></i>Đăng xuất
+    </a>
+</div>
+</body>
+</html>

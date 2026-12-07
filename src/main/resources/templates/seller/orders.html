@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý đơn hàng - Người bán</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body class="admin-body">
+<div class="container-fluid">
+    <div class="row">
+        <!-- Sidebar Fragment -->
+        <div th:replace="~{fragments/seller-sidebar :: sidebar(activeTab='orders')}"></div>
+
+        <!-- Main Content -->
+        <div class="col-md-10 p-4">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h3 class="fw-bold mb-0">Quản lý đơn hàng</h3>
+                <span class="badge bg-primary fs-6 px-3 py-2 rounded-pill" th:text="${#lists.size(orders)} + ' đơn hàng'">0 đơn</span>
+            </div>
+
+            <div th:if="${success}" class="alert alert-success alert-dismissible fade show" role="alert">
+                <i class="bi bi-check-circle-fill me-2"></i><span th:text="${success}"></span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+            <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i><span th:text="${error}"></span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+
+            <form action="/seller/orders" method="get" class="d-flex gap-2 mb-3">
+                <select name="status" class="form-select" aria-label="Lọc trạng thái đơn hàng">
+                    <option value="">Tất cả trạng thái</option>
+                    <option value="PENDING" th:selected="${selectedStatus == 'PENDING'}">Chờ xử lý</option>
+                    <option value="CONFIRMED" th:selected="${selectedStatus == 'CONFIRMED'}">Đã xác nhận</option>
+                    <option value="SHIPPING" th:selected="${selectedStatus == 'SHIPPING'}">Đang giao hàng</option>
+                    <option value="COMPLETED" th:selected="${selectedStatus == 'COMPLETED'}">Đã hoàn thành</option>
+                    <option value="CANCELLED" th:selected="${selectedStatus == 'CANCELLED'}">Đã hủy</option>
+                </select>
+                <button class="btn btn-outline-primary">Lọc</button>
+            </form>
+            <div class="card shadow-sm border-0">
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0 align-middle">
+                            <thead class="table-light">
+                            <tr>
+                                <th class="ps-3">Mã đơn</th>
+                                <th>Khách hàng</th>
+                                <th>Số điện thoại</th>
+                                <th>Địa chỉ giao</th>
+                                <th>Ngày đặt</th>
+                                <th>Tổng tiền</th>
+                                <th>Trạng thái</th>
+                                <th class="text-end pe-3">Cập nhật</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:if="${#lists.isEmpty(orders)}">
+                                <td colspan="8" class="text-center py-4 text-muted">Chưa có đơn hàng nào trong hệ thống.</td>
+                            </tr>
+                            <tr th:each="o : ${orders}">
+                                <td class="ps-3 fw-bold">
+                                    <a th:href="@{/seller/orders/{id}(id=${o.id})}" class="text-decoration-none" th:text="'#' + ${o.id}">#1</a>
+                                </td>
+                                <td>
+                                    <span class="fw-semibold" th:text="${o.userFullName != null ? o.userFullName : ('User #' + o.userId)}">Khách</span>
+                                </td>
+                                <td th:text="${o.phone}">0912345678</td>
+                                <td>
+                                    <small class="text-truncate d-inline-block" style="max-width: 220px;" th:title="${o.shippingAddress}" th:text="${o.shippingAddress}">Địa chỉ</small>
+                                </td>
+                                <td>
+                                    <small th:text="${o.createdAt != null ? #temporals.format(o.createdAt, 'dd/MM/yyyy HH:mm') : ''}">01/01/2026</small>
+                                </td>
+                                <td class="fw-bold text-danger" th:text="${#numbers.formatDecimal(o.totalAmount, 0, 'COMMA', 0, 'POINT')} + ' ₫'">0 ₫</td>
+                                <td>
+                                    <span class="status-badge" th:classappend="'status-' + ${o.status}" th:text="${o.statusText}">Chờ xử lý</span>
+                                </td>
+                                <td class="text-end pe-3">
+                                    <span th:if="${#lists.isEmpty(o.nextStatuses)}" class="text-muted small">Đã kết thúc</span>
+                                    <form th:unless="${#lists.isEmpty(o.nextStatuses)}" method="post" action="/seller/orders/status" class="d-inline-flex align-items-center gap-1"
+                                          onsubmit="return this.elements.status.value !== 'CANCELLED' || confirm('Hủy đơn và hoàn lại tồn kho?')">
+                                        <input type="hidden" name="_csrf" th:value="${session.managementCsrf}">
+                                        <input type="hidden" name="orderId" th:value="${o.id}">
+                                        <select name="status" class="form-select form-select-sm fw-semibold" style="width: 155px;">
+                                            <option th:each="next : ${o.nextStatuses}" th:value="${next}"
+                                                    th:text="${next == 'CONFIRMED' ? 'Đã xác nhận' : (next == 'SHIPPING' ? 'Đang giao hàng' : (next == 'COMPLETED' ? 'Đã hoàn thành' : 'Hủy đơn'))}"></option>
+                                        </select>
+                                        <button type="submit" class="btn btn-sm btn-outline-primary" title="Lưu trạng thái">
+                                            <i class="bi bi-check-lg"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(title='Trang cá nhân - Fashion Shop')}">
+</head>
+<body>
+
+<!-- Navbar Fragment -->
+<div th:replace="~{fragments/navbar :: navbar(activeTab='profile')}"></div>
+
+<main class="container my-5">
+    <!-- Profile Top Banner -->
+    <div class="card shadow-sm p-4 mb-4 bg-white rounded-4 border-0">
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+            <div class="d-flex align-items-center gap-4">
+                <div class="avatar-circle" style="width: 80px; height: 80px; background: linear-gradient(135deg, #f43f5e, #fda4af); color: white; font-size: 2rem; font-weight: 700; display: flex; align-items: center; justify-content: center; border-radius: 50%;">
+                    <span th:text="${#strings.substring(user.fullName, 0, 1)}">U</span>
+                </div>
+                <div>
+                    <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
+                        <h3 class="fw-bold mb-0" th:text="${user.fullName}">Nguyễn Văn An</h3>
+                        <span th:if="${user.role == 'ADMIN'}" class="badge bg-danger rounded-pill px-3 py-1">Quản trị viên</span>
+                        <span th:if="${user.role == 'SELLER'}" class="badge bg-success rounded-pill px-3 py-1">Người bán</span>
+                        <span th:if="${user.role == 'USER'}" class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3 py-1">Khách hàng thành viên</span>
+                    </div>
+                    <p class="text-muted mb-1 small">
+                        <i class="bi bi-person me-1"></i>Tên đăng nhập: <strong class="text-dark" th:text="${user.username}">user1</strong>
+                        <span class="mx-2">·</span>
+                        <i class="bi bi-envelope me-1"></i><span th:text="${user.email != null ? user.email : 'Chưa có email'}">an@gmail.com</span>
+                    </p>
+                    <small class="text-muted" th:if="${user.createdAt != null}">
+                        <i class="bi bi-calendar-check me-1"></i>Tham gia từ: <span th:text="${#temporals.format(user.createdAt, 'dd/MM/yyyy')}">01/01/2026</span>
+                    </small>
+                </div>
+            </div>
+            <div class="d-flex gap-2">
+                <a th:if="${user.role == 'USER'}" href="/orders" class="btn btn-outline-primary px-3 rounded-pill">
+                    <i class="bi bi-receipt me-1"></i> Đơn hàng của tôi
+                </a>
+                <a th:if="${user.role == 'USER'}" href="/cart" class="btn btn-outline-secondary px-3 rounded-pill">
+                    <i class="bi bi-bag me-1"></i> Giỏ hàng
+                </a>
+                <a th:if="${user.role == 'SELLER'}" href="/seller/dashboard" class="btn btn-outline-primary px-3 rounded-pill"><i class="bi bi-shop me-1"></i>Kênh người bán</a>
+                <a th:if="${user.role == 'ADMIN'}" href="/admin/dashboard" class="btn btn-outline-primary px-3 rounded-pill"><i class="bi bi-speedometer2 me-1"></i>Trang quản trị</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Stats Cards -->
+    <div th:if="${user.role == 'USER'}" class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card shadow-sm p-3 border-0 rounded-4 bg-white d-flex flex-row align-items-center gap-3">
+                <div class="p-3 bg-primary-subtle text-primary rounded-3 fs-3">
+                    <i class="bi bi-bag-check-fill"></i>
+                </div>
+                <div>
+                    <div class="text-muted small">Đơn hàng đã đặt</div>
+                    <div class="fs-4 fw-bold" th:text="${orderCount} + ' đơn'">0 đơn</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card shadow-sm p-3 border-0 rounded-4 bg-white d-flex flex-row align-items-center gap-3">
+                <div class="p-3 bg-danger-subtle text-danger rounded-3 fs-3">
+                    <i class="bi bi-wallet-fill"></i>
+                </div>
+                <div>
+                    <div class="text-muted small">Tổng tiền chi tiêu</div>
+                    <div class="fs-4 fw-bold text-danger" th:text="${#numbers.formatDecimal(totalSpent, 0, 'COMMA', 0, 'POINT')} + ' ₫'">0 ₫</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card shadow-sm p-3 border-0 rounded-4 bg-white d-flex flex-row align-items-center gap-3">
+                <div class="p-3 bg-warning-subtle text-warning rounded-3 fs-3">
+                    <i class="bi bi-award-fill"></i>
+                </div>
+                <div>
+                    <div class="text-muted small">Hạng thành viên</div>
+                    <div class="fs-4 fw-bold text-dark">VIP Member</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content Area: Update Info & Change Password -->
+    <div class="row g-4">
+        <!-- Cột trái: Cập nhật thông tin cá nhân -->
+        <div class="col-lg-7">
+            <div class="card shadow-sm p-4 h-100 border-0 rounded-4 bg-white">
+                <div class="d-flex align-items-center justify-content-between mb-3 border-bottom pb-3">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-person-lines-fill text-primary me-2"></i>Thông tin cá nhân</h5>
+                    <small th:if="${user.role == 'USER'}" class="text-muted">* Tự động dùng khi đặt hàng</small>
+                </div>
+
+                <!-- Alert Messages for Info Update -->
+                <div th:if="${success}" class="alert alert-success alert-dismissible fade show rounded-3" role="alert">
+                    <i class="bi bi-check-circle-fill me-2"></i><span th:text="${success}"></span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+                <div th:if="${error}" class="alert alert-danger alert-dismissible fade show rounded-3" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill me-2"></i><span th:text="${error}"></span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+
+                <form method="post" action="/profile/update">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Tên đăng nhập (Username)</label>
+                        <input type="text" class="form-control bg-light" th:value="${user.username}" readonly>
+                        <small class="text-muted">Tên đăng nhập không thể thay đổi.</small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Họ và tên <span class="text-danger">*</span></label>
+                        <input type="text" name="fullName" class="form-control" th:value="${user.fullName}" required placeholder="Họ và tên của bạn">
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Số điện thoại</label>
+                            <input type="tel" name="phone" class="form-control" th:value="${user.phone}" placeholder="Ví dụ: 0912345678">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Email</label>
+                            <input type="email" name="email" class="form-control" th:value="${user.email}" placeholder="example@email.com">
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold" th:text="${user.role == 'USER' ? 'Địa chỉ giao hàng mặc định' : 'Địa chỉ liên hệ'}">Địa chỉ</label>
+                        <textarea name="address" class="form-control" rows="3"
+                                  th:text="${user.address}"
+                                  placeholder="Số nhà, tên đường, phường/xã, quận/huyện, tỉnh/thành phố..."></textarea>
+                        <small th:if="${user.role == 'USER'}" class="text-muted">Địa chỉ này sẽ tự động điền khi bạn tạo đơn hàng mới.</small>
+                    </div>
+
+                    <button type="submit" class="btn btn-accent px-4 py-2 rounded-pill">
+                        <i class="bi bi-save me-1"></i> Lưu thay đổi
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Cột phải: Đổi mật khẩu & Tiện ích -->
+        <div class="col-lg-5">
+            <div class="card shadow-sm p-4 mb-4 border-0 rounded-4 bg-white" id="tab-security">
+                <div class="border-bottom pb-3 mb-3">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-shield-lock-fill text-danger me-2"></i>Đổi mật khẩu</h5>
+                </div>
+
+                <!-- Alert Messages for Password -->
+                <div th:if="${passwordSuccess}" class="alert alert-success alert-dismissible fade show rounded-3" role="alert">
+                    <i class="bi bi-check-circle-fill me-2"></i><span th:text="${passwordSuccess}"></span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+                <div th:if="${passwordError}" class="alert alert-danger alert-dismissible fade show rounded-3" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill me-2"></i><span th:text="${passwordError}"></span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+
+                <form method="post" action="/profile/change-password">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Mật khẩu hiện tại <span class="text-danger">*</span></label>
+                        <input type="password" name="oldPassword" class="form-control" required placeholder="Nhập mật khẩu hiện tại">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Mật khẩu mới <span class="text-danger">*</span></label>
+                        <input type="password" name="newPassword" class="form-control" required minlength="6" placeholder="Tối thiểu 6 ký tự">
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold">Xác nhận mật khẩu mới <span class="text-danger">*</span></label>
+                        <input type="password" name="confirmPassword" class="form-control" required minlength="6" placeholder="Nhập lại mật khẩu mới">
+                    </div>
+                    <button type="submit" class="btn btn-outline-dark w-100 py-2 rounded-pill">
+                        <i class="bi bi-key me-1"></i> Cập nhật mật khẩu
+                    </button>
+                </form>
+            </div>
+
+            <!-- Hỗ trợ & Khác -->
+            <div th:if="${user.role == 'USER'}" class="card shadow-sm p-4 bg-white border-0 rounded-4">
+                <h6 class="fw-bold mb-2"><i class="bi bi-headset me-2 text-primary"></i>Bạn cần tư vấn phong cách?</h6>
+                <p class="text-muted small mb-3">
+                    Khám phá phong cách thời trang phối đồ độc đáo riêng cho bạn cùng Trợ lý AI Stylist thông minh!
+                </p>
+                <a href="/ai/chat" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                    <i class="bi bi-robot text-warning me-1"></i> Chat với AI Stylist ngay
+                </a>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- Footer Fragment -->
+<div th:replace="~{fragments/footer :: footer}"></div>
+
+</body>
+</html>

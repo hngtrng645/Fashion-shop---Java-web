@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="sidebar(activeTab)" class="col-md-2 sidebar p-0">
+    <div class="p-4">
+        <h5 class="fw-bold mb-1"><i class="bi bi-shop text-warning me-2"></i>Người bán</h5>
+        <small class="text-white-50" th:text="${currentUser.fullName}">Fashion Shop</small>
+    </div>
+    <a href="/seller/dashboard" th:classappend="${activeTab == 'dashboard'} ? 'active' : ''"><i class="bi bi-speedometer2"></i>Tổng quan</a>
+    <a href="/seller/products" th:classappend="${activeTab == 'products'} ? 'active' : ''"><i class="bi bi-box-seam"></i>Sản phẩm</a>
+    <a href="/seller/categories" th:classappend="${activeTab == 'categories'} ? 'active' : ''"><i class="bi bi-tags"></i>Danh mục</a>
+    <a href="/seller/orders" th:classappend="${activeTab == 'orders'} ? 'active' : ''"><i class="bi bi-receipt"></i>Đơn hàng</a>
+    <a href="/"><i class="bi bi-house"></i>Xem cửa hàng</a>
+    <a href="/profile"><i class="bi bi-person-gear"></i>Hồ sơ cá nhân</a>
+    <a href="/logout"><i class="bi bi-box-arrow-right"></i>Đăng xuất</a>
+</div>
+</body>
+</html>
