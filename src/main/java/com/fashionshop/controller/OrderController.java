@@ -1,39 +1,104 @@
-@PostMapping("/checkout")
-public String placeOrder(@RequestParam String shippingAddress,
-                         @RequestParam String phone,
-                         @RequestParam(required = false) String note,
-                         @RequestParam(defaultValue = "COD") String paymentMethod,
-                         HttpSession session,
-                         RedirectAttributes ra) {
-    User user = getUser(session);
-    if (user == null) return "redirect:/login";
+package com.fashionshop.controller;
 
-    Long orderId = orderService.placeOrder(user.getId(), shippingAddress, phone, note, paymentMethod);
-    if (orderId != null) {
-        ra.addFlashAttribute("success", "Đặt hàng thành công! Mã đơn: #" + orderId);
-        return "redirect:/orders/" + orderId;
-    }
-    ra.addFlashAttribute("error", "Đặt hàng thất bại! Vui lòng kiểm tra sản phẩm còn bán và số lượng tồn kho trong giỏ hàng.");
-    return "redirect:/checkout";
-}
+import com.fashionshop.model.User;
+import com.fashionshop.service.CartService;
+import com.fashionshop.service.OrderService;
+import jakarta.servlet.http.HttpSession;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-@PostMapping("/orders/{id}/confirm-transfer")
-public String confirmTransfer(@PathVariable Long id,
-                              @RequestParam(required = false) String paymentRef,
-                              HttpSession session,
-                              RedirectAttributes ra) {
-    User user = getUser(session);
-    if (user == null) return "redirect:/login";
+@Controller
+public class OrderController {
 
-    var order = orderService.getOrderById(id);
-    if (order == null || !order.getUserId().equals(user.getId())) {
-        return "redirect:/orders";
+    private final OrderService orderService;
+    private final CartService cartService;
+
+    public OrderController(OrderService orderService, CartService cartService) {
+        this.orderService = orderService;
+        this.cartService = cartService;
     }
 
-    if ("BANK_TRANSFER".equalsIgnoreCase(order.getPaymentMethod()) && !"PAID".equalsIgnoreCase(order.getPaymentStatus())) {
-        boolean ok = orderService.markAsPaid(id, paymentRef);
-        ra.addFlashAttribute(ok ? "success" : "error",
-                ok ? "Đã ghi nhận xác nhận thanh toán chuyển khoản cho đơn #" + id : "Không thể cập nhật trạng thái thanh toán.");
+    private User getUser(HttpSession session) {
+        return (User) session.getAttribute("currentUser");
     }
-    return "redirect:/orders/" + id;
+
+    @GetMapping("/checkout")
+    public String checkout(Model model, HttpSession session) {
+        User user = getUser(session);
+        if (user == null) return "redirect:/login";
+
+        var items = cartService.getCartItems(user.getId());
+        if (items.isEmpty()) return "redirect:/cart";
+
+        model.addAttribute("cartItems", items);
+        model.addAttribute("total", cartService.getTotal(user.getId()));
+        model.addAttribute("currentUser", user);
+        return "cart/checkout";
+    }
+
+    @PostMapping("/checkout")
+    public String placeOrder(@RequestParam String shippingAddress,
+                             @RequestParam String phone,
+                             @RequestParam(required = false) String note,
+                             @RequestParam(defaultValue = "COD") String paymentMethod,
+                             HttpSession session,
+                             RedirectAttributes ra) {
+        User user = getUser(session);
+        if (user == null) return "redirect:/login";
+
+        Long orderId = orderService.placeOrder(user.getId(), shippingAddress, phone, note, paymentMethod);
+        if (orderId != null) {
+            ra.addFlashAttribute("success", "Đặt hàng thành công! Mã đơn: #" + orderId);
+            return "redirect:/orders/" + orderId;
+        }
+        ra.addFlashAttribute("error", "Đặt hàng thất bại! Vui lòng kiểm tra sản phẩm còn bán và số lượng tồn kho trong giỏ hàng.");
+        return "redirect:/checkout";
+    }
+
+    @PostMapping("/orders/{id}/confirm-transfer")
+    public String confirmTransfer(@PathVariable Long id,
+                                  @RequestParam(required = false) String paymentRef,
+                                  HttpSession session,
+                                  RedirectAttributes ra) {
+        User user = getUser(session);
+        if (user == null) return "redirect:/login";
+
+        var order = orderService.getOrderById(id);
+        if (order == null || !order.getUserId().equals(user.getId())) {
+            return "redirect:/orders";
+        }
+
+        if ("BANK_TRANSFER".equalsIgnoreCase(order.getPaymentMethod()) && !"PAID".equalsIgnoreCase(order.getPaymentStatus())) {
+            boolean ok = orderService.markAsPaid(id, paymentRef);
+            ra.addFlashAttribute(ok ? "success" : "error",
+                    ok ? "Đã ghi nhận xác nhận thanh toán chuyển khoản cho đơn #" + id : "Không thể cập nhật trạng thái thanh toán.");
+        }
+        return "redirect:/orders/" + id;
+    }
+
+    @GetMapping("/orders")
+    public String myOrders(Model model, HttpSession session) {
+        User user = getUser(session);
+        if (user == null) return "redirect:/login";
+
+        model.addAttribute("orders", orderService.getOrdersByUser(user.getId()));
+        model.addAttribute("currentUser", user);
+        return "order/orders";
+    }
+
+    @GetMapping("/orders/{id}")
+    public String orderDetail(@PathVariable Long id, Model model, HttpSession session) {
+        User user = getUser(session);
+        if (user == null) return "redirect:/login";
+
+        var order = orderService.getOrderById(id);
+        if (order == null || !order.getUserId().equals(user.getId())) {
+            return "redirect:/orders";
+        }
+        model.addAttribute("order", order);
+        model.addAttribute("currentUser", user);
+        return "order/order-detail";
+    }
 }
