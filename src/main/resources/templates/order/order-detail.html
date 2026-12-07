@@ -174,14 +174,14 @@
                         Thời gian thanh toán: <span th:text="${#temporals.format(order.paidAt, 'dd/MM/yyyy HH:mm:ss')}"></span>
                     </div>
 
-                    <div class="my-3 p-2 bg-light rounded-3 border text-center">
+                    <div th:if="${order.paymentMethod == 'BANK_TRANSFER'}" class="my-3 p-2 bg-light rounded-3 border text-center">
                         <div class="small fw-semibold mb-1">Mã QR đơn hàng #<span th:text="${order.id}">1</span></div>
                         <img th:src="'https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=ORDER_' + ${order.id} + '_' + ${order.totalAmount}"
                              alt="QR đơn hàng"
                              style="width: 150px; height: 150px; object-fit: contain;">
                     </div>
 
-                    <form th:if="${!order.paid}"
+                    <form th:if="${order.paymentMethod == 'BANK_TRANSFER' and !order.paid}"
                           th:action="@{/orders/{id}/confirm-transfer(id=${order.id})}" method="post">
                         <button type="submit" class="btn btn-sm btn-success w-100 rounded-pill">
                             <i class="bi bi-check2-circle me-1"></i> Xác nhận đã thanh toán
