@@ -12,4 +12,5 @@ public interface OrderDAO {
     Order findById(Long id);
     boolean updateStatus(Long orderId, String status);
     List<OrderDetail> findDetailsByOrderId(Long orderId);
+    boolean markAsPaid(Long orderId, String paymentRef);
 }

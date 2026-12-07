@@ -14,7 +14,7 @@
             <p class="text-muted mb-0">Vui lòng kiểm tra kỹ thông tin người nhận và đơn hàng trước khi đặt</p>
         </div>
         <span class="badge bg-white text-dark border px-3 py-2 rounded-pill shadow-sm">
-            <i class="bi bi-shield-check text-success me-1"></i> Thanh toán khi nhận hàng (COD)
+            <i class="bi bi-shield-check text-success me-1"></i> COD & Chuyển khoản ngân hàng
         </span>
     </div>
 
@@ -57,13 +57,29 @@
 
                         <div class="p-3 bg-light rounded-3 mb-4 border">
                             <h6 class="fw-bold mb-2"><i class="bi bi-credit-card-2-front me-2 text-primary"></i>Phương thức thanh toán</h6>
-                            <div class="form-check">
-                                <input class="form-check-input" type="radio" name="paymentMethod" id="cod" checked>
+
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="radio" name="paymentMethod" id="cod" value="COD" checked onchange="togglePaymentBox()">
                                 <label class="form-check-label fw-semibold" for="cod">
                                     Thanh toán khi nhận hàng (COD)
                                     <span class="badge bg-success-subtle text-success ms-2">Mặc định</span>
                                 </label>
                                 <small class="text-muted d-block mt-1">Bạn chỉ thanh toán tiền mặt cho nhân viên giao hàng sau khi nhận và kiểm tra kiện hàng.</small>
+                            </div>
+
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="paymentMethod" id="bankTransfer" value="BANK_TRANSFER" onchange="togglePaymentBox()">
+                                <label class="form-check-label fw-semibold" for="bankTransfer">
+                                    Chuyển khoản ngân hàng / QR
+                                </label>
+                                <small class="text-muted d-block mt-1">Chuyển khoản theo thông tin tài khoản hiển thị sau khi tạo đơn, kèm mã tham chiếu tự động.</small>
+                            </div>
+
+                            <div id="bankTransferInfo" class="mt-3 p-3 bg-white rounded-3 border d-none small">
+                                <div class="fw-bold text-primary mb-1"><i class="bi bi-bank me-1"></i>Thông tin chuyển khoản</div>
+                                <div>Ngân hàng: <strong>MB Bank</strong> – STK: <strong>0123456789</strong></div>
+                                <div>Chủ tài khoản: <strong>FASHION SHOP</strong></div>
+                                <div class="text-muted mt-1">Sau khi đặt hàng, bạn sẽ nhận mã tham chiếu trên trang chi tiết đơn hàng để đối soát.</div>
                             </div>
                         </div>
 
@@ -127,6 +143,14 @@
 
 <!-- Footer Fragment -->
 <div th:replace="~{fragments/footer :: footer}"></div>
+
+<script>
+    function togglePaymentBox() {
+        const isBank = document.getElementById('bankTransfer').checked;
+        document.getElementById('bankTransferInfo').classList.toggle('d-none', !isBank);
+    }
+    document.addEventListener('DOMContentLoaded', togglePaymentBox);
+</script>
 
 </body>
 </html>

@@ -9,6 +9,10 @@ public class Order {
     private Long userId;
     private String userFullName;
     private BigDecimal totalAmount;
+    private String paymentMethod;
+    private String paymentStatus;
+    private String paymentRef;
+    private LocalDateTime paidAt;
     private String status;
     private String shippingAddress;
     private String phone;
@@ -29,6 +33,39 @@ public class Order {
 
     public BigDecimal getTotalAmount() { return totalAmount; }
     public void setTotalAmount(BigDecimal totalAmount) { this.totalAmount = totalAmount; }
+
+    public String getPaymentMethod() { return paymentMethod; }
+    public void setPaymentMethod(String paymentMethod) { this.paymentMethod = paymentMethod; }
+
+    public String getPaymentStatus() { return paymentStatus; }
+    public void setPaymentStatus(String paymentStatus) { this.paymentStatus = paymentStatus; }
+
+    public String getPaymentRef() { return paymentRef; }
+    public void setPaymentRef(String paymentRef) { this.paymentRef = paymentRef; }
+
+    public LocalDateTime getPaidAt() { return paidAt; }
+    public void setPaidAt(LocalDateTime paidAt) { this.paidAt = paidAt; }
+
+    public boolean isPaid() {
+        return "PAID".equalsIgnoreCase(paymentStatus);
+    }
+
+    public String getPaymentMethodText() {
+        if ("BANK_TRANSFER".equalsIgnoreCase(paymentMethod)) {
+            return "Chuyển khoản ngân hàng / QR";
+        }
+        return "Thanh toán khi nhận hàng (COD)";
+    }
+
+    public String getPaymentStatusText() {
+        if (paymentStatus == null) return "Chưa thanh toán";
+        return switch (paymentStatus) {
+            case "PAID" -> "Đã thanh toán";
+            case "PENDING_PAYMENT" -> "Chờ xác nhận thanh toán";
+            case "FAILED" -> "Thanh toán thất bại";
+            default -> "Chưa thanh toán";
+        };
+    }
 
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }

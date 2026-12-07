@@ -9,4 +9,6 @@ public interface OrderService {
     List<Order> getAllOrders();
     Order getOrderById(Long id);
     boolean updateStatus(Long orderId, String status);
+    Long placeOrder(Long userId, String shippingAddress, String phone, String note, String paymentMethod);
+    boolean markAsPaid(Long orderId, String paymentRef);
 }
