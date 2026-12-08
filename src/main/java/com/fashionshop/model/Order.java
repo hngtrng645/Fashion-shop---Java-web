@@ -9,6 +9,8 @@ public class Order {
     private Long userId;
     private String userFullName;
     private BigDecimal totalAmount;
+    private String voucherCode;
+    private BigDecimal discountAmount = BigDecimal.ZERO;
     private String paymentMethod;
     private String paymentStatus;
     private String paymentRef;
@@ -34,6 +36,16 @@ public class Order {
     public BigDecimal getTotalAmount() { return totalAmount; }
     public void setTotalAmount(BigDecimal totalAmount) { this.totalAmount = totalAmount; }
 
+    public String getVoucherCode() { return voucherCode; }
+    public void setVoucherCode(String voucherCode) { this.voucherCode = voucherCode; }
+
+    public BigDecimal getDiscountAmount() {
+        return discountAmount != null ? discountAmount : BigDecimal.ZERO;
+    }
+    public void setDiscountAmount(BigDecimal discountAmount) {
+        this.discountAmount = discountAmount != null ? discountAmount : BigDecimal.ZERO;
+    }
+
     public String getPaymentMethod() { return paymentMethod; }
     public void setPaymentMethod(String paymentMethod) { this.paymentMethod = paymentMethod; }
 
@@ -48,6 +60,10 @@ public class Order {
 
     public boolean isPaid() {
         return "PAID".equalsIgnoreCase(paymentStatus);
+    }
+
+    public boolean isCancellableByUser() {
+        return "PENDING".equalsIgnoreCase(status);
     }
 
     public String getPaymentMethodText() {

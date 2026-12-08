@@ -43,12 +43,13 @@ public class OrderController {
                              @RequestParam String phone,
                              @RequestParam(required = false) String note,
                              @RequestParam(defaultValue = "COD") String paymentMethod,
+                             @RequestParam(required = false) String voucherCode,
                              HttpSession session,
                              RedirectAttributes ra) {
         User user = getUser(session);
         if (user == null) return "redirect:/login";
 
-        Long orderId = orderService.placeOrder(user.getId(), shippingAddress, phone, note, paymentMethod);
+        Long orderId = orderService.placeOrder(user.getId(), shippingAddress, phone, note, paymentMethod, voucherCode);
         if (orderId != null) {
             ra.addFlashAttribute("success", "Đặt hàng thành công! Mã đơn: #" + orderId);
             return "redirect:/orders/" + orderId;
@@ -75,6 +76,17 @@ public class OrderController {
             ra.addFlashAttribute(ok ? "success" : "error",
                     ok ? "Đã ghi nhận xác nhận thanh toán chuyển khoản cho đơn #" + id : "Không thể cập nhật trạng thái thanh toán.");
         }
+        return "redirect:/orders/" + id;
+    }
+
+    @PostMapping("/orders/{id}/cancel")
+    public String cancelOrder(@PathVariable Long id, HttpSession session, RedirectAttributes ra) {
+        User user = getUser(session);
+        if (user == null) return "redirect:/login";
+
+        boolean ok = orderService.cancelOrderByUser(id, user.getId());
+        ra.addFlashAttribute(ok ? "success" : "error",
+                ok ? "Đã hủy đơn hàng #" + id + " và hoàn lại tồn kho." : "Không thể hủy đơn hàng này.");
         return "redirect:/orders/" + id;
     }
 

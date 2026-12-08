@@ -6,6 +6,7 @@ import com.fashionshop.model.OrderDetail;
 import com.fashionshop.util.DBConnection;
 import org.springframework.stereotype.Repository;
 
+import java.math.BigDecimal;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -21,8 +22,8 @@ public class OrderDAOImpl implements OrderDAO {
 
     @Override
     public Long createOrder(Order order) {
-        String sql = "INSERT INTO orders (user_id, total_amount, payment_method, payment_status, payment_ref, paid_at, status, shipping_address, phone, note) " +
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO orders (user_id, total_amount, voucher_code, discount_amount, payment_method, payment_status, payment_ref, paid_at, status, shipping_address, phone, note) " +
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         try (Connection conn = dbConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             String method = order.getPaymentMethod() != null ? order.getPaymentMethod() : "COD";
@@ -30,14 +31,16 @@ public class OrderDAOImpl implements OrderDAO {
 
             ps.setLong(1, order.getUserId());
             ps.setBigDecimal(2, order.getTotalAmount());
-            ps.setString(3, method);
-            ps.setString(4, payStatus);
-            ps.setString(5, order.getPaymentRef());
-            ps.setTimestamp(6, order.getPaidAt() != null ? Timestamp.valueOf(order.getPaidAt()) : null);
-            ps.setString(7, order.getStatus() != null ? order.getStatus() : "PENDING");
-            ps.setString(8, order.getShippingAddress());
-            ps.setString(9, order.getPhone());
-            ps.setString(10, order.getNote());
+            ps.setString(3, order.getVoucherCode());
+            ps.setBigDecimal(4, order.getDiscountAmount());
+            ps.setString(5, method);
+            ps.setString(6, payStatus);
+            ps.setString(7, order.getPaymentRef());
+            ps.setTimestamp(8, order.getPaidAt() != null ? Timestamp.valueOf(order.getPaidAt()) : null);
+            ps.setString(9, order.getStatus() != null ? order.getStatus() : "PENDING");
+            ps.setString(10, order.getShippingAddress());
+            ps.setString(11, order.getPhone());
+            ps.setString(12, order.getNote());
             ps.executeUpdate();
             try (ResultSet rs = ps.getGeneratedKeys()) {
                 if (rs.next()) return rs.getLong(1);
@@ -59,6 +62,40 @@ public class OrderDAOImpl implements OrderDAO {
         } catch (SQLException e) {
             e.printStackTrace();
             return false;
+        }
+    }
+
+    @Override
+    public BigDecimal calculateAndApplyVoucher(String voucherCode, BigDecimal subtotal) {
+        if (voucherCode == null || voucherCode.isBlank() || subtotal == null || subtotal.compareTo(BigDecimal.ZERO) <= 0) {
+            return BigDecimal.ZERO;
+        }
+        String selectSql = "SELECT discount_amount, min_order_amount, remaining_qty FROM vouchers " +
+                "WHERE UPPER(code) = UPPER(?) AND active = 1";
+        try (Connection conn = dbConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(selectSql)) {
+            ps.setString(1, voucherCode.trim());
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) return BigDecimal.ZERO;
+                BigDecimal minOrder = rs.getBigDecimal("min_order_amount");
+                int remaining = rs.getInt("remaining_qty");
+                if (remaining <= 0 || subtotal.compareTo(minOrder) < 0) {
+                    return BigDecimal.ZERO;
+                }
+                BigDecimal discount = rs.getBigDecimal("discount_amount");
+                if (discount.compareTo(subtotal) > 0) {
+                    discount = subtotal;
+                }
+                try (PreparedStatement upd = conn.prepareStatement(
+                        "UPDATE vouchers SET remaining_qty = remaining_qty - 1 WHERE UPPER(code) = UPPER(?) AND remaining_qty > 0")) {
+                    upd.setString(1, voucherCode.trim());
+                    upd.executeUpdate();
+                }
+                return discount;
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return BigDecimal.ZERO;
         }
     }
 
@@ -211,6 +248,9 @@ public class OrderDAOImpl implements OrderDAO {
         o.setId(rs.getLong("id"));
         o.setUserId(rs.getLong("user_id"));
         o.setTotalAmount(rs.getBigDecimal("total_amount"));
+        o.setVoucherCode(rs.getString("voucher_code"));
+        BigDecimal disc = rs.getBigDecimal("discount_amount");
+        o.setDiscountAmount(disc != null ? disc : BigDecimal.ZERO);
         o.setPaymentMethod(rs.getString("payment_method"));
         o.setPaymentStatus(rs.getString("payment_status"));
         o.setPaymentRef(rs.getString("payment_ref"));

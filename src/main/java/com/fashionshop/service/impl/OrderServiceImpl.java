@@ -24,18 +24,24 @@ public class OrderServiceImpl implements OrderService {
     }
 
     @Override
-    public Long placeOrder(Long userId, String shippingAddress, String phone, String note, String paymentMethod) {
+    public Long placeOrder(Long userId, String shippingAddress, String phone, String note,
+                           String paymentMethod, String voucherCode) {
         List<CartItem> cartItems = cartDAO.findByUserId(userId);
         if (cartItems.isEmpty()) return null;
         for (CartItem item : cartItems) {
             Product product = productDAO.findById(item.getProductId());
             if (product == null || !Integer.valueOf(1).equals(product.getStatus())
-                    || item.getQuantity() <= 0 || item.getQuantity() > product.getQuantity()) return null;
+                    || item.getQuantity() <= 0 || item.getQuantity() > product.getQuantity()) {
+                return null;
+            }
         }
 
-        BigDecimal total = cartItems.stream()
+        BigDecimal subtotal = cartItems.stream()
                 .map(CartItem::getSubTotal)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        BigDecimal discount = orderDAO.calculateAndApplyVoucher(voucherCode, subtotal);
+        BigDecimal finalTotal = subtotal.subtract(discount).max(BigDecimal.ZERO);
 
         String normalizedMethod = "BANK_TRANSFER".equalsIgnoreCase(paymentMethod) ? "BANK_TRANSFER" : "COD";
         String paymentStatus = "BANK_TRANSFER".equals(normalizedMethod) ? "PENDING_PAYMENT" : "UNPAID";
@@ -45,7 +51,10 @@ public class OrderServiceImpl implements OrderService {
 
         Order order = new Order();
         order.setUserId(userId);
-        order.setTotalAmount(total);
+        order.setVoucherCode(discount.compareTo(BigDecimal.ZERO) > 0 && voucherCode != null
+                ? voucherCode.trim().toUpperCase() : null);
+        order.setDiscountAmount(discount);
+        order.setTotalAmount(finalTotal);
         order.setPaymentMethod(normalizedMethod);
         order.setPaymentStatus(paymentStatus);
         order.setPaymentRef(paymentRef);
@@ -66,7 +75,6 @@ public class OrderServiceImpl implements OrderService {
             detail.setQuantity(item.getQuantity());
             orderDAO.createOrderDetail(detail);
 
-            // Trừ số lượng tồn kho của sản phẩm
             productDAO.reduceStock(item.getProductId(), item.getQuantity());
         }
 
@@ -76,12 +84,21 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     public Long placeOrder(Long userId, String shippingAddress, String phone, String note) {
-        return placeOrder(userId, shippingAddress, phone, note, "COD");
+        return placeOrder(userId, shippingAddress, phone, note, "COD", null);
     }
 
     @Override
     public boolean markAsPaid(Long orderId, String paymentRef) {
         return orderDAO.markAsPaid(orderId, paymentRef);
+    }
+
+    @Override
+    public boolean cancelOrderByUser(Long orderId, Long userId) {
+        Order order = orderDAO.findById(orderId);
+        if (order == null || !order.getUserId().equals(userId) || !order.isCancellableByUser()) {
+            return false;
+        }
+        return updateStatus(orderId, "CANCELLED");
     }
 
     @Override
@@ -103,7 +120,6 @@ public class OrderServiceImpl implements OrderService {
     public boolean updateStatus(Long orderId, String status) {
         Order order = orderDAO.findById(orderId);
         if (order == null || !order.getNextStatuses().contains(status)) return false;
-        // DAO cập nhật trạng thái và hoàn kho cùng một transaction, có khóa dòng.
         return orderDAO.updateStatus(orderId, status);
     }
 }
