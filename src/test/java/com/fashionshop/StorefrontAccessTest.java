@@ -78,7 +78,7 @@ class StorefrontAccessTest {
         order.setDetails(List.of());
         when(orderService.getOrderById(7L)).thenReturn(order);
         when(orderService.getOrdersByUser(anyLong())).thenReturn(List.of(order));
-        when(orderService.placeOrder(anyLong(), anyString(), anyString(), any())).thenReturn(7L);
+        when(orderService.placeOrder(anyLong(), anyString(), anyString(), any(), any(), any())).thenReturn(7L);
     }
 
     private User user(String role) {
@@ -157,10 +157,10 @@ class StorefrontAccessTest {
         when(userService.updateProfile(any())).thenReturn(true);
         when(userService.changePassword(anyLong(), eq("oldpass"), eq("newpass"))).thenReturn(true);
         mvc.perform(post("/profile/update").session(session).param("fullName", "Tên mới")
-                .param("email", "new@example.com").param("address", "Hà Nội"))
+                        .param("email", "new@example.com").param("address", "Hà Nội"))
                 .andExpect(redirectedUrl("/profile")).andExpect(flash().attributeExists("success"));
         mvc.perform(post("/profile/change-password").session(session).param("oldPassword", "oldpass")
-                .param("newPassword", "newpass").param("confirmPassword", "newpass"))
+                        .param("newPassword", "newpass").param("confirmPassword", "newpass"))
                 .andExpect(redirectedUrl("/profile")).andExpect(flash().attributeExists("passwordSuccess"));
         verify(userService).updateProfile(argThat(u -> role.equals(u.getRole()) && "Tên mới".equals(u.getFullName())));
     }
@@ -185,13 +185,12 @@ class StorefrontAccessTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.success").value(true));
         mvc.perform(get("/checkout").session(session)).andExpect(status().isOk());
         mvc.perform(post("/checkout").session(session).param("shippingAddress", "Hà Nội").param("phone", "0901234567"))
-                .andExpect(redirectedUrl("/orders"));
-        verify(orderService).placeOrder(3L, "Hà Nội", "0901234567", null);
+                .andExpect(redirectedUrl("/orders/7"));
+        verify(orderService).placeOrder(3L, "Hà Nội", "0901234567", null, "COD", null);
         mvc.perform(get("/orders").session(session)).andExpect(status().isOk());
         mvc.perform(get("/orders/7").session(session)).andExpect(status().isOk());
         mvc.perform(get("/cart/remove/1").session(session)).andExpect(redirectedUrl("/cart"));
     }
-
     @Test
     void guestsCanBrowseButMustLogInBeforeShopping() throws Exception {
         mvc.perform(get("/products/1")).andExpect(status().isOk())
@@ -223,7 +222,7 @@ class StorefrontAccessTest {
         mvc.perform(get("/products/1").session(session)).andExpect(status().isOk())
                 .andExpect(content().string(not(containsString("action=\"/cart/add\""))));
         mvc.perform(post("/checkout").session(session).param("role", "USER")
-                .param("shippingAddress", "Hà Nội").param("phone", "0901234567"))
+                        .param("shippingAddress", "Hà Nội").param("phone", "0901234567"))
                 .andExpect(status().isForbidden());
         verifyNoInteractions(cartService, orderService);
     }

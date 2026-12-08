@@ -40,6 +40,12 @@ class SellerJdbcTest {
         execute("INSERT INTO products (id, name, description, price, quantity, category_id, status) VALUES (1, 'Áo thử nghiệm', '', 10, 8, 1, 1)");
         execute("INSERT INTO orders (id, user_id, total_amount, status) VALUES (7, 3, 20, 'PENDING')");
         execute("INSERT INTO order_details (order_id, product_id, product_name, price, quantity) VALUES (7, 1, 'Áo thử nghiệm', 10, 2)");
+        execute("ALTER TABLE orders ADD COLUMN voucher_code VARCHAR(50)");
+        execute("ALTER TABLE orders ADD COLUMN discount_amount DECIMAL(15,2) DEFAULT 0");
+        execute("ALTER TABLE orders ADD COLUMN payment_method VARCHAR(30)");
+        execute("ALTER TABLE orders ADD COLUMN payment_status VARCHAR(30)");
+        execute("ALTER TABLE orders ADD COLUMN payment_ref VARCHAR(100)");
+        execute("ALTER TABLE orders ADD COLUMN paid_at TIMESTAMP");
     }
 
     @Test

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="aiWidget" id="aiStylistWidget" class="ai-widget-root" aria-live="polite">
+    <!-- Nút mở cửa sổ chat nhỏ ở góc dưới bên phải -->
+    <button type="button"
+            id="aiWidgetToggleBtn"
+            class="ai-fab-btn"
+            onclick="toggleAiWidget()"
+            aria-expanded="false"
+            aria-controls="aiChatPopup">
+        <i class="bi bi-stars text-warning fs-5"></i>
+        <span>Hỏi AI Stylist</span>
+    </button>
+
+    <!-- Cửa sổ chat mini -->
+    <section id="aiChatPopup" class="ai-popup-card" role="dialog" aria-label="Trợ lý AI Stylist">
+        <div class="ai-popup-header">
+            <div class="d-flex align-items-center gap-2">
+                <div class="ai-avatar-badge">
+                    <i class="bi bi-robot"></i>
+                </div>
+                <div>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="fw-bold text-dark">Trợ lý AI Stylist</span>
+                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill"
+                              style="font-size: 0.65rem;">PRO</span>
+                    </div>
+                    <small class="text-muted d-block" style="font-size: 0.75rem;">
+                        <span class="ai-status-dot"></span> Qdrant Vector Search · Tư vấn trang phục
+                    </small>
+                </div>
+            </div>
+
+            <div class="d-flex align-items-center gap-1">
+                <button type="button" class="ai-icon-btn" title="Làm mới hội thoại" onclick="resetAiWidget()">
+                    <i class="bi bi-arrow-clockwise"></i>
+                </button>
+                <a href="/ai/chat" class="ai-icon-btn" title="Mở trang chat đầy đủ">
+                    <i class="bi bi-box-arrow-up-right"></i>
+                </a>
+                <button type="button" class="ai-icon-btn" title="Đóng cửa sổ" onclick="toggleAiWidget(false)">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+        </div>
+
+        <div id="aiWidgetMessages" class="ai-popup-body">
+            <div class="ai-msg ai-msg-bot">
+                <div class="ai-msg-meta">✨ AI Stylist · Qdrant Vector Search</div>
+                <p class="mb-2">
+                    Xin chào bạn! Mình là <strong>AI Stylist</strong> của Fashion Shop. Mình dùng tìm kiếm vector ngữ nghĩa
+                    <strong>Qdrant</strong> để gợi ý trang phục theo dịp (đi làm, dự tiệc, dạo phố), phối màu, cân đối vóc dáng
+                    hoặc lọc theo ngân sách.
+                </p>
+                <div class="ai-msg-hint">
+                    <i class="bi bi-lightbulb text-warning me-1"></i>
+                    Bạn đang chuẩn bị cho dịp nào hay muốn tìm mẫu áo/quần theo mức giá bao nhiêu?
+                </div>
+            </div>
+        </div>
+
+        <div class="ai-quick-prompts">
+            <button type="button" class="ai-chip" onclick="sendQuickPrompt('Hôm nay đi phỏng vấn xin việc nên mặc gì?')">💼 Đi phỏng vấn công sở</button>
+            <button type="button" class="ai-chip" onclick="sendQuickPrompt('Tư vấn set đồ dự tiệc cưới sang trọng')">🥂 Dự tiệc cưới sang trọng</button>
+            <button type="button" class="ai-chip" onclick="sendQuickPrompt('Gợi ý trang phục dạo phố mùa hè năng động')">☀️ Dạo phố mùa hè</button>
+            <button type="button" class="ai-chip" onclick="sendQuickPrompt('Có món đồ nào giá rẻ dưới 300k cho sinh viên không?')">🏷️ Đồ rẻ dưới 300k</button>
+        </div>
+
+        <form id="aiWidgetForm" class="ai-popup-footer" onsubmit="submitAiWidget(event)">
+            <input type="text"
+                   id="aiWidgetInput"
+                   class="ai-input"
+                   placeholder="Hỏi AI Stylist (VD: Đi đám cưới mặc gì)..."
+                   autocomplete="off"
+                   required>
+            <button type="submit" id="aiWidgetSendBtn" class="ai-send-btn" title="Gửi câu hỏi">
+                <i class="bi bi-send-fill"></i>
+            </button>
+        </form>
+    </section>
+</div>
+</body>
+</html>
