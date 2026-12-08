@@ -2,78 +2,290 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head(title='Trợ lý AI Stylist - Fashion Shop')}">
 </head>
-<body style="background: #f8fafc; min-height: 100vh; display: flex; flex-direction: column;">
+<body class="ai-page-body">
 
 <!-- Navbar Fragment -->
 <div th:replace="~{fragments/navbar :: navbar(activeTab='ai')}"></div>
 
-<main class="container my-4 flex-grow-1 d-flex flex-column" style="max-width: 900px;">
+<style>
+    .ai-page-body {
+        background: radial-gradient(circle at top left, #fff1f2 0%, #f8fafc 45%, #f1f5f9 100%);
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .ai-shell {
+        max-width: 920px;
+        width: 100%;
+    }
+
+    .ai-header-card {
+        background: rgba(255, 255, 255, 0.92);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(15, 23, 42, 0.06);
+        border-radius: 20px;
+        box-shadow: 0 10px 28px -12px rgba(15, 23, 42, 0.12);
+    }
+
+    .ai-avatar-lg {
+        width: 52px;
+        height: 52px;
+        border-radius: 16px;
+        background: linear-gradient(135deg, #e11d48, #fb7185);
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        box-shadow: 0 8px 18px -6px rgba(225, 29, 72, 0.45);
+        flex-shrink: 0;
+    }
+
+    .ai-avatar-sm {
+        width: 36px;
+        height: 36px;
+        border-radius: 12px;
+        background: #ffe4e6;
+        color: #e11d48;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        font-size: 1rem;
+    }
+
+    .ai-status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #10b981;
+        display: inline-block;
+        box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+    }
+
+    .ai-chat-card {
+        background: #ffffff;
+        border: 1px solid rgba(15, 23, 42, 0.06);
+        border-radius: 22px;
+        box-shadow: 0 14px 34px -16px rgba(15, 23, 42, 0.14);
+        min-height: 440px;
+        max-height: 560px;
+        overflow-y: auto;
+        scroll-behavior: smooth;
+    }
+
+    .ai-chat-card::-webkit-scrollbar {
+        width: 6px;
+    }
+
+    .ai-chat-card::-webkit-scrollbar-thumb {
+        background: #cbd5e1;
+        border-radius: 999px;
+    }
+
+    @keyframes msgFadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(8px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .msg-animate {
+        animation: msgFadeIn 0.24s ease-out forwards;
+    }
+
+    .bubble-bot {
+        background: #f8fafc;
+        color: #0f172a;
+        border: 1px solid #e2e8f0;
+        border-radius: 18px 18px 18px 4px;
+        max-width: 85%;
+    }
+
+    .bubble-user {
+        background: linear-gradient(135deg, #e11d48, #be123c);
+        color: #ffffff;
+        border-radius: 18px 18px 4px 18px;
+        max-width: 80%;
+        box-shadow: 0 8px 18px -8px rgba(225, 29, 72, 0.5);
+    }
+
+    .bubble-error {
+        background: #fff1f2;
+        color: #be123c;
+        border: 1px solid #fecdd3;
+        border-radius: 18px;
+        max-width: 82%;
+    }
+
+    .quick-strip {
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        padding-bottom: 6px;
+        scrollbar-width: none;
+    }
+
+    .quick-strip::-webkit-scrollbar {
+        display: none;
+    }
+
+    .quick-btn {
+        white-space: nowrap;
+        background: #ffffff;
+        color: #334155;
+        border: 1px solid #e2e8f0;
+        border-radius: 999px;
+        padding: 6px 14px;
+        font-size: 0.84rem;
+        font-weight: 500;
+        transition: all 0.18s ease;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+
+    .quick-btn:hover {
+        border-color: #fda4af;
+        background: #fff1f2;
+        color: #be123c;
+        transform: translateY(-1px);
+    }
+
+    .quick-btn-highlight {
+        border-color: #bfdbfe;
+        color: #1d4ed8;
+        font-weight: 600;
+    }
+
+    .quick-btn-highlight:hover {
+        border-color: #93c5fd;
+        background: #eff6ff;
+        color: #1e40af;
+    }
+
+    .ai-input-wrap {
+        background: #ffffff;
+        border: 1.5px solid #e2e8f0;
+        border-radius: 999px;
+        padding: 6px 6px 6px 20px;
+        box-shadow: 0 10px 24px -12px rgba(15, 23, 42, 0.15);
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .ai-input-wrap:focus-within {
+        border-color: #fb7185;
+        box-shadow: 0 10px 26px -10px rgba(225, 29, 72, 0.22);
+    }
+
+    .ai-input {
+        border: none;
+        background: transparent;
+        box-shadow: none !important;
+        font-size: 0.95rem;
+    }
+
+    .ai-send-btn {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #e11d48, #be123c);
+        color: #fff;
+        border: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: transform 0.16s ease, opacity 0.16s ease;
+        flex-shrink: 0;
+    }
+
+    .ai-send-btn:hover:not(:disabled) {
+        transform: scale(1.04);
+        color: #fff;
+    }
+
+    .ai-send-btn:disabled {
+        opacity: 0.6;
+    }
+</style>
+
+<main class="container my-4 flex-grow-1 d-flex flex-column ai-shell">
     <!-- Chat Header Card -->
-    <div class="card border-0 shadow-sm p-3 mb-3 bg-white rounded-4 d-flex flex-row align-items-center justify-content-between flex-wrap gap-2">
+    <div class="ai-header-card p-3 px-4 mb-3 d-flex align-items-center justify-content-between flex-wrap gap-3">
         <div class="d-flex align-items-center gap-3">
-            <div class="p-2 bg-danger-subtle text-danger rounded-circle fs-3 d-flex align-items-center justify-content-center shadow-sm" style="width: 52px; height: 52px;">
+            <div class="ai-avatar-lg">
                 <i class="bi bi-robot"></i>
             </div>
             <div>
                 <div class="d-flex align-items-center gap-2">
-                    <h5 class="fw-bold mb-0">Trợ Lý AI Stylist</h5>
-                    <span class="badge bg-danger rounded-pill" style="font-size: 0.65rem;">PRO</span>
+                    <h5 class="fw-bold mb-0 text-dark">Trợ Lý AI Stylist</h5>
+                    <span class="badge rounded-pill px-2 py-1" style="background: #ffe4e6; color: #be123c; font-size: 0.7rem; font-weight: 700;">PRO</span>
                 </div>
-                <small class="text-success d-flex align-items-center gap-1">
-                    <i class="bi bi-circle-fill" style="font-size: 0.45rem;"></i>
-                    <span>Tích hợp Qdrant Vector Search</span>
-                </small>
+                <div class="small text-secondary d-flex align-items-center gap-2 mt-1">
+                    <span class="ai-status-dot"></span>
+                    <span>Qdrant Vector Search · Tư vấn trang phục thông minh</span>
+                </div>
             </div>
         </div>
-        <div class="d-flex align-items-center gap-2 flex-wrap">
-            <a href="/products" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+        <div class="d-flex align-items-center gap-2">
+            <button type="button" id="clearChatBtn" class="btn btn-light border btn-sm rounded-pill px-3 text-secondary" title="Làm mới đoạn chat">
+                <i class="bi bi-arrow-counterclockwise me-1"></i> Làm mới
+            </button>
+            <a href="/products" class="btn btn-dark btn-sm rounded-pill px-3">
                 <i class="bi bi-bag me-1"></i> Sản phẩm
             </a>
         </div>
     </div>
 
     <!-- Chat Message Container -->
-    <div class="card border-0 shadow-sm rounded-4 flex-grow-1 p-4 mb-3 bg-white d-flex flex-column" style="min-height: 440px; max-height: 580px; overflow-y: auto;" id="chatBox">
-        <div class="d-flex gap-2 mb-3">
-            <div class="p-2 bg-danger-subtle text-danger rounded-circle align-self-start shadow-sm" style="width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+    <div class="ai-chat-card flex-grow-1 p-4 mb-3 d-flex flex-column" id="chatBox">
+        <div class="d-flex gap-2 mb-3 msg-animate">
+            <div class="ai-avatar-sm">
                 <i class="bi bi-robot"></i>
             </div>
-            <div class="p-3 rounded-4 bg-light text-dark shadow-sm" style="max-width: 85%; border-bottom-left-radius: 4px;">
-                <div class="fw-bold small mb-1 text-danger d-flex align-items-center gap-1">
+            <div class="p-3 px-4 bubble-bot">
+                <div class="fw-semibold small mb-1 text-danger d-flex align-items-center gap-1">
                     <i class="bi bi-stars"></i> AI Stylist · Qdrant Vector Search
                 </div>
-                <div>
-                    Xin chào bạn! Em là <strong>AI Stylist</strong> của Fashion Shop. Em được trang bị thuật toán tìm kiếm vector ngữ nghĩa của <strong>Qdrant</strong> để tư vấn trang phục theo dịp (đi làm, dự tiệc, dạo phố), phối màu, che khuyết điểm hoặc lọc theo ngân sách.<br><br>
-                    💡 <em>Bạn đang dự định đi đâu hay muốn tìm phong cách trang phục nào?</em>
+                <div class="lh-base">
+                    Xin chào bạn! Mình là <strong>AI Stylist</strong> của Fashion Shop. Mình sử dụng tìm kiếm vector ngữ nghĩa <strong>Qdrant</strong> để gợi ý trang phục theo dịp (đi làm, dự tiệc, dạo phố), phối màu, cân đối vóc dáng hoặc lọc theo ngân sách.
+                    <div class="mt-2 pt-2 border-top border-secondary-subtle small text-secondary">
+                        <i class="bi bi-lightbulb text-warning me-1"></i>
+                        Bạn đang chuẩn bị cho dịp nào hay muốn tìm mẫu áo/quần theo mức giá bao nhiêu?
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 
     <!-- Quick Suggestion Badges -->
-    <div class="d-flex gap-2 mb-2 overflow-x-auto pb-1" style="white-space: nowrap;">
-        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1 bg-white shadow-sm quick-btn" data-query="Hôm nay đi phỏng vấn xin việc nên mặc gì?">
+    <div class="quick-strip mb-2">
+        <button type="button" class="quick-btn" data-query="Hôm nay đi phỏng vấn xin việc nên mặc gì?">
             👔 Đi phỏng vấn công sở
         </button>
-        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1 bg-white shadow-sm quick-btn" data-query="Tư vấn set đồ dự tiệc cưới sang trọng">
+        <button type="button" class="quick-btn" data-query="Tư vấn set đồ dự tiệc cưới sang trọng">
             🥂 Dự tiệc cưới sang trọng
         </button>
-        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1 bg-white shadow-sm quick-btn" data-query="Gợi ý trang phục dạo phố mùa hè năng động">
+        <button type="button" class="quick-btn" data-query="Gợi ý trang phục dạo phố mùa hè năng động">
             👟 Dạo phố mùa hè
         </button>
-        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1 bg-white shadow-sm quick-btn" data-query="Có món đồ nào giá rẻ dưới 300k cho sinh viên không?">
+        <button type="button" class="quick-btn" data-query="Có món đồ nào giá rẻ dưới 300k cho sinh viên không?">
             🏷️ Đồ rẻ dưới 300k
         </button>
-        <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1 bg-white shadow-sm quick-btn fw-bold" data-query="Kiểm tra trạng thái Qdrant Vector Database">
+        <button type="button" class="quick-btn quick-btn-highlight" data-query="Kiểm tra trạng thái Qdrant Vector Database">
             🚀 Kiến trúc Qdrant AI
         </button>
     </div>
 
     <!-- Chat Input Form -->
-    <form id="chatForm" class="d-flex gap-2">
-        <input type="text" id="messageInput" class="form-control form-control-lg rounded-pill shadow-sm ps-4 border-2"
-               placeholder="Hỏi AI Stylist (VD: Đi đám cưới mặc gì, áo polo, blazer nam...)..." autocomplete="off" required>
-        <button type="submit" class="btn btn-accent btn-lg px-4 rounded-pill shadow-sm d-flex align-items-center justify-content-center">
+    <form id="chatForm" class="ai-input-wrap d-flex align-items-center gap-2">
+        <input type="text" id="messageInput" class="form-control ai-input"
+               placeholder="Hỏi AI Stylist (VD: Đi đám cưới mặc gì, áo polo, blazer nam...)..."
+               autocomplete="off" required>
+        <button type="submit" id="sendBtn" class="ai-send-btn" title="Gửi tin nhắn">
             <i class="bi bi-send-fill"></i>
         </button>
     </form>
@@ -83,96 +295,112 @@
 <div th:replace="~{fragments/footer :: footer}"></div>
 
 <script>
-const chatBox = document.getElementById('chatBox');
-const form = document.getElementById('chatForm');
-const input = document.getElementById('messageInput');
+    const chatBox = document.getElementById('chatBox');
+    const form = document.getElementById('chatForm');
+    const input = document.getElementById('messageInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const clearChatBtn = document.getElementById('clearChatBtn');
 
-// Lắng nghe các nút câu hỏi gợi ý nhanh
-document.querySelectorAll('.quick-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-        input.value = btn.getAttribute('data-query');
-        form.dispatchEvent(new Event('submit'));
+    const welcomeHtml = chatBox.innerHTML;
+
+    function scrollToBottom() {
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    clearChatBtn.addEventListener('click', () => {
+        chatBox.innerHTML = welcomeHtml;
+        input.focus();
     });
-});
 
-form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const msg = input.value.trim();
-    if (!msg) return;
+    document.querySelectorAll('.quick-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            if (sendBtn.disabled) return;
+            input.value = btn.getAttribute('data-query');
+            form.requestSubmit();
+        });
+    });
 
-    // 1. Hiển thị tin nhắn của User
-    chatBox.innerHTML += `
-        <div class="d-flex justify-content-end mb-3">
-            <div class="p-3 rounded-4 bg-danger text-white shadow-sm" style="max-width: 80%; border-bottom-right-radius: 4px;">
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const msg = input.value.trim();
+        if (!msg || sendBtn.disabled) return;
+
+        input.value = '';
+        sendBtn.disabled = true;
+
+        // 1. Tin nhắn người dùng
+        chatBox.insertAdjacentHTML('beforeend', `
+        <div class="d-flex justify-content-end mb-3 msg-animate">
+            <div class="p-3 px-4 bubble-user">
                 ${escapeHtml(msg)}
             </div>
         </div>
-    `;
-    input.value = '';
-    chatBox.scrollTop = chatBox.scrollHeight;
+    `);
+        scrollToBottom();
 
-    // 2. Hiệu ứng AI đang suy nghĩ
-    const typing = document.createElement('div');
-    typing.id = 'typingIndicator';
-    typing.className = 'd-flex gap-2 mb-3';
-    typing.innerHTML = `
-        <div class="p-2 bg-danger-subtle text-danger rounded-circle align-self-start shadow-sm" style="width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-            <i class="bi bi-robot"></i>
+        // 2. Trạng thái đang xử lý
+        const typingId = 'typingIndicator';
+        chatBox.insertAdjacentHTML('beforeend', `
+        <div id="${typingId}" class="d-flex gap-2 mb-3 msg-animate">
+            <div class="ai-avatar-sm">
+                <i class="bi bi-robot"></i>
+            </div>
+            <div class="p-3 px-4 bubble-bot text-secondary fst-italic d-flex align-items-center gap-2">
+                <span class="spinner-border spinner-border-sm text-danger" role="status"></span>
+                <span>AI Stylist đang đối chiếu Vector Qdrant...</span>
+            </div>
         </div>
-        <div class="p-3 rounded-4 bg-light text-muted fst-italic shadow-sm" style="border-bottom-left-radius: 4px;">
-            <span class="spinner-border spinner-border-sm text-danger me-2" role="status"></span>
-            AI Stylist đang đối chiếu Vector Qdrant...
-        </div>
-    `;
-    chatBox.appendChild(typing);
-    chatBox.scrollTop = chatBox.scrollHeight;
+    `);
+        scrollToBottom();
 
-    try {
-        const res = await fetch('/ai/ask', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: 'message=' + encodeURIComponent(msg)
-        });
-        const data = await res.json();
-        const indicator = document.getElementById('typingIndicator');
-        if (indicator) indicator.remove();
+        try {
+            const res = await fetch('/ai/ask', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: 'message=' + encodeURIComponent(msg)
+            });
+            const data = await res.json();
 
-        chatBox.innerHTML += `
-            <div class="d-flex gap-2 mb-3">
-                <div class="p-2 bg-danger-subtle text-danger rounded-circle align-self-start shadow-sm" style="width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+            document.getElementById(typingId)?.remove();
+
+            chatBox.insertAdjacentHTML('beforeend', `
+            <div class="d-flex gap-2 mb-3 msg-animate">
+                <div class="ai-avatar-sm">
                     <i class="bi bi-robot"></i>
                 </div>
-                <div class="p-3 rounded-4 bg-light text-dark shadow-sm" style="max-width: 85%; border-bottom-left-radius: 4px;">
-                    <div class="fw-bold small mb-1 text-danger d-flex align-items-center gap-1">
+                <div class="p-3 px-4 bubble-bot">
+                    <div class="fw-semibold small mb-1 text-danger d-flex align-items-center gap-1">
                         <i class="bi bi-stars"></i> AI Stylist
                     </div>
-                    <div>${data.answer}</div>
+                    <div class="lh-base">${data.answer}</div>
                 </div>
             </div>
-        `;
-    } catch (err) {
-        const indicator = document.getElementById('typingIndicator');
-        if (indicator) indicator.remove();
+        `);
+        } catch (err) {
+            document.getElementById(typingId)?.remove();
 
-        chatBox.innerHTML += `
-            <div class="d-flex gap-2 mb-3">
-                <div class="p-2 bg-danger-subtle text-danger rounded-circle align-self-start" style="width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+            chatBox.insertAdjacentHTML('beforeend', `
+            <div class="d-flex gap-2 mb-3 msg-animate">
+                <div class="ai-avatar-sm">
                     <i class="bi bi-robot"></i>
                 </div>
-                <div class="p-3 rounded-4 bg-danger-subtle text-danger" style="max-width: 80%;">
+                <div class="p-3 px-4 bubble-error">
                     Không thể kết nối đến máy chủ AI. Bạn hãy thử lại sau ít giây!
                 </div>
             </div>
-        `;
-    }
-    chatBox.scrollTop = chatBox.scrollHeight;
-});
+        `);
+        } finally {
+            sendBtn.disabled = false;
+            input.focus();
+            scrollToBottom();
+        }
+    });
 
-function escapeHtml(text) {
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
-}
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
 </script>
 
 </body>

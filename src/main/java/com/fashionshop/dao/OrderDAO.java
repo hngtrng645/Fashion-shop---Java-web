@@ -16,4 +16,5 @@ public interface OrderDAO {
     Order findById(Long id);
     boolean updateStatus(Long orderId, String status);
     List<OrderDetail> findDetailsByOrderId(Long orderId);
+    BigDecimal previewVoucherDiscount(String voucherCode, BigDecimal subtotal);
 }

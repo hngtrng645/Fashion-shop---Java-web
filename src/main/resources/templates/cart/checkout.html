@@ -47,15 +47,10 @@
                                       th:text="${currentUser != null ? currentUser.address : ''}"></textarea>
                             <div class="invalid-feedback">Vui lòng cung cấp địa chỉ nhận hàng cụ thể</div>
                         </div>
-                        <div class="mb-3">
+                        <div class="mb-4">
                             <label class="form-label fw-semibold">Ghi chú đơn hàng (nếu có)</label>
                             <input type="text" name="note" class="form-control"
                                    placeholder="Ví dụ: Giao giờ hành chính, gọi trước khi giao...">
-                        </div>
-                        <div class="mb-4">
-                            <label class="form-label fw-semibold">Mã giảm giá (nếu có)</label>
-                            <input type="text" name="voucherCode" class="form-control text-uppercase"
-                                   placeholder="Ví dụ: SALE50K (từ 200k) hoặc FASHION100K (từ 500k)">
                         </div>
 
                         <div class="p-3 bg-light rounded-3 mb-4 border">
@@ -94,14 +89,15 @@
                     <span class="badge bg-warning text-dark">Chờ xác nhận</span>
                 </div>
                 <div class="my-2 p-2 bg-light rounded-3 border d-inline-block">
-                    <img th:src="@{https://api.qrserver.com/v1/create-qr-code/(size='190x190',data=${'MB_0123456789_' + total})}"
+                    <img id="qrCodeImg"
+                         th:src="@{https://api.qrserver.com/v1/create-qr-code/(size='190x190',data=${'MB_0123456789_' + total})}"
                          alt="Mã QR thanh toán"
                          style="width: 185px; height: 185px; object-fit: contain;">
                 </div>
                 <div class="small text-start bg-light p-3 rounded-3 border mt-2">
                     <div>Ngân hàng: <strong>MB Bank</strong> – STK: <strong>0123456789</strong></div>
                     <div>Chủ tài khoản: <strong>FASHION SHOP</strong></div>
-                    <div>Tạm tính: <strong class="text-danger" th:text="${#numbers.formatDecimal(total, 0, 'COMMA', 0, 'POINT')} + ' ₫'">0 ₫</strong></div>
+                    <div>Số tiền cần CK: <strong id="qrAmountText" class="text-danger" th:text="${#numbers.formatDecimal(total, 0, 'COMMA', 0, 'POINT')} + ' ₫'">0 ₫</strong></div>
                     <div>Nội dung CK: <strong class="text-primary" th:text="'DH ' + ${currentUser != null ? currentUser.username : 'KHACH'}">DH KHACH</strong></div>
                 </div>
             </div>
@@ -130,9 +126,34 @@
 
                 <hr class="my-2">
 
-                <div class="d-flex justify-content-between align-items-center py-2 mb-3">
+                <div class="p-3 bg-light rounded-3 border my-3">
+                    <label class="form-label fw-bold small mb-1 text-primary">
+                        <i class="bi bi-ticket-perforated-fill me-1"></i> Mã giảm giá (Voucher)
+                    </label>
+                    <div class="input-group">
+                        <input id="voucherInput" type="text" name="voucherCode" form="checkoutForm"
+                               class="form-control text-uppercase"
+                               placeholder="SALE50K hoặc FASHION100K">
+                        <button type="button" class="btn btn-primary" onclick="applyVoucherPreview()">Áp dụng</button>
+                    </div>
+                    <div id="voucherFeedback" class="small mt-1 text-muted">
+                        <code>SALE50K</code>: giảm 50.000 ₫ (đơn từ 200k) · <code>FASHION100K</code>: giảm 100.000 ₫ (đơn từ 500k)
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center small mb-1">
+                    <span class="text-muted">Tạm tính</span>
+                    <span id="subtotalText" th:data-subtotal="${total}"
+                          th:text="${#numbers.formatDecimal(total, 0, 'COMMA', 0, 'POINT')} + ' ₫'">0 ₫</span>
+                </div>
+                <div id="discountRow" class="d-flex justify-content-between align-items-center small text-success mb-2 d-none">
+                    <span>Giảm giá voucher</span>
+                    <span id="discountAmountText">-0 ₫</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-center py-2 mb-3 border-top">
                     <span class="fw-bold fs-6">Tổng cần trả</span>
-                    <span class="fs-4 fw-bold text-danger" th:text="${#numbers.formatDecimal(total, 0, 'COMMA', 0, 'POINT')} + ' ₫'">0 ₫</span>
+                    <span id="finalTotalText" class="fs-4 fw-bold text-danger"
+                          th:text="${#numbers.formatDecimal(total, 0, 'COMMA', 0, 'POINT')} + ' ₫'">0 ₫</span>
                 </div>
 
                 <a href="/cart" class="btn btn-outline-secondary w-100 py-2 rounded-pill">
@@ -146,10 +167,45 @@
 <div th:replace="~{fragments/footer :: footer}"></div>
 
 <script>
+    function formatVnd(amount) {
+        return Number(amount).toLocaleString('en-US') + ' ₫';
+    }
+
     function toggleQrCard() {
         const isBankTransfer = document.getElementById('bankTransfer').checked;
         const qrCard = document.getElementById('qrPaymentCard');
         qrCard.classList.toggle('d-none', !isBankTransfer);
+    }
+
+    async function applyVoucherPreview() {
+        const code = document.getElementById('voucherInput').value.trim();
+        const feedback = document.getElementById('voucherFeedback');
+        const discountRow = document.getElementById('discountRow');
+        const discountText = document.getElementById('discountAmountText');
+        const finalTotalText = document.getElementById('finalTotalText');
+        const qrAmountText = document.getElementById('qrAmountText');
+        const qrCodeImg = document.getElementById('qrCodeImg');
+
+        const res = await fetch('/api/vouchers/check?code=' + encodeURIComponent(code));
+        const data = await res.json();
+
+        if (data.valid) {
+            discountRow.classList.remove('d-none');
+            discountText.textContent = '-' + formatVnd(data.discount);
+            finalTotalText.textContent = formatVnd(data.finalTotal);
+            qrAmountText.textContent = formatVnd(data.finalTotal);
+            qrCodeImg.src = 'https://api.qrserver.com/v1/create-qr-code/?size=190x190&data=MB_0123456789_' + data.finalTotal;
+            feedback.className = 'small mt-1 text-success fw-semibold';
+            feedback.textContent = data.message + ' (-' + formatVnd(data.discount) + ')';
+        } else {
+            const rawSub = Number(document.getElementById('subtotalText').dataset.subtotal || 0);
+            discountRow.classList.add('d-none');
+            finalTotalText.textContent = formatVnd(rawSub);
+            qrAmountText.textContent = formatVnd(rawSub);
+            qrCodeImg.src = 'https://api.qrserver.com/v1/create-qr-code/?size=190x190&data=MB_0123456789_' + rawSub;
+            feedback.className = 'small mt-1 text-danger';
+            feedback.textContent = data.message;
+        }
     }
 
     document.addEventListener('DOMContentLoaded', function () {

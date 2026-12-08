@@ -122,4 +122,8 @@ public class OrderServiceImpl implements OrderService {
         if (order == null || !order.getNextStatuses().contains(status)) return false;
         return orderDAO.updateStatus(orderId, status);
     }
+    @Override
+    public BigDecimal previewVoucherDiscount(String voucherCode, BigDecimal subtotal) {
+        return orderDAO.previewVoucherDiscount(voucherCode, subtotal);
+    }
 }

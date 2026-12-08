@@ -14,4 +14,5 @@ public interface OrderService {
     List<Order> getAllOrders();
     Order getOrderById(Long id);
     boolean updateStatus(Long orderId, String status);
+    java.math.BigDecimal previewVoucherDiscount(String voucherCode, java.math.BigDecimal subtotal);
 }

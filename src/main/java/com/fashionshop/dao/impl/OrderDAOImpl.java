@@ -242,6 +242,31 @@ public class OrderDAOImpl implements OrderDAO {
         }
         return list;
     }
+    @Override
+    public BigDecimal previewVoucherDiscount(String voucherCode, BigDecimal subtotal) {
+        if (voucherCode == null || voucherCode.isBlank() || subtotal == null || subtotal.compareTo(BigDecimal.ZERO) <= 0) {
+            return BigDecimal.ZERO;
+        }
+        String sql = "SELECT discount_amount, min_order_amount, remaining_qty FROM vouchers " +
+                "WHERE UPPER(code) = UPPER(?) AND active = 1";
+        try (Connection conn = dbConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, voucherCode.trim());
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) return BigDecimal.ZERO;
+                BigDecimal minOrder = rs.getBigDecimal("min_order_amount");
+                int remaining = rs.getInt("remaining_qty");
+                if (remaining <= 0 || subtotal.compareTo(minOrder) < 0) {
+                    return BigDecimal.ZERO;
+                }
+                BigDecimal discount = rs.getBigDecimal("discount_amount");
+                return discount.compareTo(subtotal) > 0 ? subtotal : discount;
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return BigDecimal.ZERO;
+        }
+    }
 
     private Order mapOrder(ResultSet rs) throws SQLException {
         Order o = new Order();
@@ -264,4 +289,17 @@ public class OrderDAOImpl implements OrderDAO {
         if (ts != null) o.setCreatedAt(ts.toLocalDateTime());
         return o;
     }
+    private void insertInventoryLog(Connection conn, Long orderId, Long productId,
+                                    String actionType, int quantityDelta, String note) throws SQLException {
+        String sql = "INSERT INTO inventory_logs (order_id, product_id, action_type, quantity_delta, note) VALUES (?, ?, ?, ?, ?)";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            if (orderId != null) ps.setLong(1, orderId); else ps.setNull(1, Types.BIGINT);
+            if (productId != null) ps.setLong(2, productId); else ps.setNull(2, Types.BIGINT);
+            ps.setString(3, actionType);
+            ps.setInt(4, quantityDelta);
+            ps.setString(5, note);
+            ps.executeUpdate();
+        }
+    }
+
 }

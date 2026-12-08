@@ -240,4 +240,35 @@ public class AiController {
         sb.append("</div>");
         return sb.toString();
     }
+    @GetMapping("/api/ai/stylist-quick")
+    @ResponseBody
+    public java.util.Map<String, Object> quickStylist(
+            @RequestParam(required = false) Integer heightCm,
+            @RequestParam(required = false) Integer weightKg,
+            @RequestParam(defaultValue = "dạo phố") String occasion,
+            @RequestParam(required = false) java.math.BigDecimal maxBudget) {
+
+        String suggestedSize = "M";
+        if (heightCm != null && weightKg != null) {
+            if (weightKg < 52 || heightCm < 158) {
+                suggestedSize = "S";
+            } else if (weightKg <= 65 && heightCm <= 172) {
+                suggestedSize = "M";
+            } else if (weightKg <= 76) {
+                suggestedSize = "L";
+            } else {
+                suggestedSize = "XL";
+            }
+        }
+
+        String prompt = "Gợi ý trang phục phong cách " + occasion
+                + ", ưu tiên size " + suggestedSize
+                + (maxBudget != null ? ", ngân sách tối đa " + maxBudget + " VNĐ" : "");
+
+        return java.util.Map.of(
+                "suggestedSize", suggestedSize,
+                "occasion", occasion,
+                "query", prompt
+        );
+    }
 }

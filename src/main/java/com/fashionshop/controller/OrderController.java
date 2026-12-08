@@ -113,4 +113,22 @@ public class OrderController {
         model.addAttribute("currentUser", user);
         return "order/order-detail";
     }
+    @GetMapping("/api/vouchers/check")
+    @ResponseBody
+    public java.util.Map<String, Object> checkVoucher(@RequestParam(required = false) String code, HttpSession session) {
+        User user = getUser(session);
+        if (user == null) {
+            return java.util.Map.of("valid", false, "message", "Vui lòng đăng nhập");
+        }
+        java.math.BigDecimal subtotal = cartService.getTotal(user.getId());
+        java.math.BigDecimal discount = orderService.previewVoucherDiscount(code, subtotal);
+        java.math.BigDecimal finalTotal = subtotal.subtract(discount).max(java.math.BigDecimal.ZERO);
+        boolean valid = discount.compareTo(java.math.BigDecimal.ZERO) > 0;
+        return java.util.Map.of(
+                "valid", valid,
+                "discount", discount,
+                "finalTotal", finalTotal,
+                "message", valid ? "Áp dụng mã thành công!" : "Mã không hợp lệ hoặc đơn chưa đạt giá trị tối thiểu."
+        );
+    }
 }
